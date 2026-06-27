@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>İnteraktif Periyodik Tablo</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,sans-serif}
+  body{background:linear-gradient(-45deg,#0f172a,#1e1b4b,#312e81,#0f172a);background-size:400% 400%;animation:auroraBG 20s ease infinite;min-height:100vh;padding:18px;color:#fff}
+  @keyframes auroraBG{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+  h1{text-align:center;margin-bottom:4px;text-shadow:0 0 10px rgba(255,255,255,.3)}
+  p.alt{text-align:center;color:#cbd5e1;margin-bottom:14px;font-size:14px}
+  .sekme{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+  .sekme button{padding:8px 16px;border:1px solid rgba(255,255,255,.25);border-radius:20px;background:rgba(255,255,255,.08);color:#e2e8f0;font-weight:600;cursor:pointer;font-size:13px}
+  .sekme button.aktif{background:rgba(96,165,250,.35);border-color:#60a5fa;color:#fff;box-shadow:0 0 12px rgba(96,165,250,.4)}
+  .gizli{display:none}
+  .intro,.kart{max-width:800px;margin:0 auto 16px;background:rgba(30,41,59,.7);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:18px 20px;line-height:1.75;color:#cbd5e1}
+  .intro h3,.kart h3{color:#93c5fd;margin-bottom:8px;font-size:17px}
+  .intro p,.kart p{margin-bottom:10px}
+  .intro ul,.kart ul{margin-left:18px;margin-top:6px}
+  .intro li,.kart li{margin-bottom:6px}
+  .hafiza{background:linear-gradient(135deg,#fef9c3,#fde68a);border-left:5px solid #f97316;border-radius:10px;padding:14px 16px;margin:12px 0;color:#78350f;line-height:1.7}
+  .hafiza b{color:#c2410c}
+  .hafizaKutu{max-width:800px;margin:0 auto}
+  .hafizaKutu .kart{margin-bottom:14px}
+  .hafizaKutu h3{color:#fcd34d;margin-bottom:10px}
+  .araclar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+  input#ara{padding:9px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.2);width:240px;font-size:14px;background:rgba(255,255,255,.1);color:#fff;outline:none}
+  input#ara::placeholder{color:#cbd5e1}
+  .lejant{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 16px;font-size:12px}
+  .lejant button{display:flex;align-items:center;gap:6px;background:rgba(30,41,59,.7);border:1px solid rgba(255,255,255,.15);color:#e2e8f0;padding:5px 10px;border-radius:16px;cursor:pointer}
+  .lejant button.aktif{outline:2px solid #60a5fa;background:rgba(96,165,250,.2)}
+  .nokta{width:13px;height:13px;border-radius:4px;display:inline-block}
+  .kaydir{overflow-x:auto;padding-bottom:8px}
+  .tablo{display:grid;grid-template-columns:repeat(18,42px);grid-auto-rows:46px;gap:4px;width:max-content;margin:0 auto}
+  .el{border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s;color:#0f172a;padding:1px}
+  .el:hover{transform:scale(1.15);z-index:3}
+  .el.sonuk{opacity:.18}
+  .el .no{font-size:8px;align-self:flex-start;margin-left:3px;opacity:.7}
+  .el .sm{font-size:15px;font-weight:800;line-height:1}
+  .el .ad{font-size:6px;text-align:center}
+  .ametal{background:#86efac}.alkali{background:#fca5a5}.toprak{background:#fdba74}
+  .gecis{background:#fcd34d}.yari{background:#93c5fd}.halojen{background:#a5f3fc}
+  .soygaz{background:#d8b4fe}.metal{background:#cbd5e1}
+  .panel{max-width:800px;margin:18px auto 0;background:rgba(30,41,59,.7);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:20px;min-height:80px}
+  .panel h2{font-size:22px}.panel .satir{color:#cbd5e1;margin-top:7px;line-height:1.65}
+  .panel .satir b{color:#e2e8f0}
+  .panel .hafiza{color:#78350f;margin-top:12px}
+  /* trend grid */
+  .trend-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:700px){.trend-grid{grid-template-columns:1fr}}
+  .trend-kart{background:rgba(15,23,42,.5);border-radius:14px;padding:16px;border:1px solid rgba(255,255,255,.1)}
+  .trend-kart h4{color:#fcd34d;margin-bottom:10px;font-size:16px}
+  .ok-yon{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;color:#e2e8f0}
+  .ok{font-size:22px;font-weight:800}
+  .ok.artir{color:#4ade80}.ok.azalt{color:#f87171}
+  .mini-tablo{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0;font-size:11px;text-align:center}
+  .mini-tablo .hucre{padding:8px 4px;border-radius:6px;font-weight:700;color:#0f172a}
+  .mini-tablo .bas{background:#334155;color:#94a3b8;font-weight:600}
+  .buyuk{background:#fca5a5}.orta{background:#fcd34d}.kucuk{background:#86efac}
+  .metalik-y{background:#94a3b8}.metalik-o{background:#fcd34d}.metalik-d{background:#86efac}.ametalik-h{background:#a5f3fc}
+  .secim-trend{margin:14px 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .secim-trend button{padding:8px 14px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(255,255,255,.08);color:#e2e8f0;cursor:pointer;font-weight:600;font-size:13px}
+  .secim-trend button.aktif{background:#6366f1;border-color:#818cf8}
+  .trend-aciklama{background:rgba(99,102,241,.15);border-radius:12px;padding:14px;margin-top:12px;line-height:1.75;font-size:14px}
+  .karsilastirma{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  .karsilastirma th,.karsilastirma td{border:1px solid rgba(255,255,255,.15);padding:8px 10px;text-align:left}
+  .karsilastirma th{background:rgba(96,165,250,.25);color:#93c5fd}
+  .bilesikGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+  .bilesikKart{background:rgba(15,23,42,.5);border-radius:14px;padding:16px;border:1px solid rgba(255,255,255,.12);cursor:pointer;transition:.2s}
+  .bilesikKart:hover{transform:translateY(-3px);border-color:#60a5fa}
+  .bilesikKart .formul{font-size:28px;font-weight:800;color:#fcd34d;margin-bottom:6px}
+  .bilesikKart .ad2{font-size:15px;font-weight:700;color:#e2e8f0}
+  .bilesikDetay{background:rgba(99,102,241,.15);border-radius:12px;padding:16px;margin-top:14px;line-height:1.75;display:none}
+  .bilesikDetay.goster{display:block}
+  .ornekKutu{background:rgba(15,23,42,.4);border-radius:10px;padding:12px;margin:10px 0;font-size:14px}
+  .quizKart{max-width:800px;margin:0 auto;background:rgba(30,41,59,.85);border-radius:16px;padding:22px;border:1px solid rgba(255,255,255,.15)}
+  .quizKart .ust{display:flex;justify-content:space-between;font-weight:700;color:#93c5fd;margin-bottom:12px}
+  .quizKart .soru{font-size:18px;font-weight:700;color:#e2e8f0;margin-bottom:14px;line-height:1.45}
+  .quizKart .secenekler{display:flex;flex-direction:column;gap:8px}
+  .quizKart .secenekler button{padding:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e2e8f0;border-radius:10px;text-align:left;cursor:pointer;font-size:15px}
+  .quizKart .secenekler button:hover{border-color:#60a5fa}
+  .quizKart .secenekler button.dogru{background:#16a34a;border-color:#16a34a}
+  .quizKart .secenekler button.yanlis{background:#dc2626;border-color:#dc2626}
+  .quizAciklama{margin-top:12px;padding:12px;background:rgba(22,163,74,.15);border-radius:10px;font-size:14px;color:#bbf7d0;line-height:1.6;display:none}
+  .quizAciklama.goster{display:block}
+  .quizBtn{margin-top:14px;width:100%;background:#6366f1;color:#fff;border:none;padding:13px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+  .bitis{text-align:center}.bitis .skor{font-size:42px;font-weight:800;color:#fcd34d}
+  .panel .detaySatir{margin-top:10px;padding:10px;background:rgba(15,23,42,.4);border-radius:8px;font-size:14px}
+  .panel .ilgincListe{margin:8px 0 0 16px;font-size:13px;color:#94a3b8}
+  .panel .ilgincListe li{margin-bottom:4px}
+</style>
+</head>
+<body>
+  <h1>⚗️ İnteraktif Periyodik Tablo</h1>
+  <p class="alt">Elementleri keşfet, periyodik özellikleri öğren, hafıza tüyolarını ezberle!</p>
+
+  <div class="sekme">
+    <button id="sekTablo" class="aktif">📋 Tablo</button>
+    <button id="sekOzellik">📈 Periyodik Özellikler</button>
+    <button id="sekBilesik">🧪 Bileşikler</button>
+    <button id="sekKarisim">🔀 Karışım vs Bileşik</button>
+    <button id="sekHafiza">🧠 Hafıza Tüyoları</button>
+    <button id="sekQuiz">🎯 Quiz (15 Soru)</button>
+  </div>
+
+  <!-- TABLO -->
+  <div id="tabloAlani">
+    <div class="intro">
+      <h3>📚 Periyodik Tablo Nedir?</h3>
+      <p>Periyodik tablo, tüm elementlerin atom numarasına göre sıralandığı düzenli bir tablodur. <b>Dmitri Mendeleev</b> elementleri benzer özelliklerine göre düzenleyerek bu tabloyu oluşturmuştur.</p>
+      <h3>↔️ Grup ve Periyot</h3>
+      <ul>
+        <li><b>Grup (sütun ↕):</b> Aynı gruptaki elementler benzer kimyasal özelliklere sahiptir. Örn: 1. grup = Alkali metaller (Li, Na, K — hepsi çok reaktif)</li>
+        <li><b>Periyot (satır ↔):</b> Aynı periyottaki elementler aynı sayıda elektron kabuğuna sahiptir. Periyot numarası arttıkça atom numarası artar.</li>
+        <li><b>Atom numarası:</b> Proton sayısıdır. Elementi tanımlayan numaradır.</li>
+      </ul>
+      <div class="hafiza">🧠 <b>G</b>rup = <b>G</b>ökyüzüne in (dikey ↕) &nbsp;|&nbsp; <b>P</b>eriyot = <b>P</b>aralel yol (yatay ↔)</div>
+    </div>
+    <div class="araclar"><input id="ara" placeholder="🔍 Element ara (Oksijen, O, 8)"></div>
+    <div class="lejant" id="lejant">
+      <button data-t="hepsi" class="aktif">Tümü</button>
+      <button data-t="ametal"><i class="nokta ametal"></i>Ametal</button>
+      <button data-t="alkali"><i class="nokta alkali"></i>Alkali</button>
+      <button data-t="toprak"><i class="nokta toprak"></i>T. alkali</button>
+      <button data-t="gecis"><i class="nokta gecis"></i>Geçiş</button>
+      <button data-t="metal"><i class="nokta metal"></i>Metal</button>
+      <button data-t="yari"><i class="nokta yari"></i>Yarı metal</button>
+      <button data-t="halojen"><i class="nokta halojen"></i>Halojen</button>
+      <button data-t="soygaz"><i class="nokta soygaz"></i>Soy gaz</button>
+    </div>
+    <div class="kaydir"><div class="tablo" id="tablo"></div></div>
+    <div class="panel" id="panel">
+      <h2>👆 Bir element seç</h2>
+      <div class="satir">Kutulara tıkla — atom numarası, kütle, grup, periyot, tür, kullanım alanı ve hafıza tüyosu görünecek.</div>
+    </div>
+  </div>
+
+  <!-- PERİYODİK ÖZELLİKLER -->
+  <div id="ozellikAlani" class="gizli">
+    <div class="kart">
+      <h3>📈 Periyodik Özellikler Nedir?</h3>
+      <p>Periyodik tabloda elementlerin özellikleri <b>düzenli bir şekilde değişir</b>. Grup ve periyot yönünde atom boyutu, metalik özellik, elektronegatiflik gibi özellikler belirli kurallara göre artar veya azalır. Ortaokulda en çok sorulan 4 özellik aşağıdadır.</p>
+
+      <div class="secim-trend">
+        <button data-o="atom" class="aktif">⚛️ Atom Boyutu</button>
+        <button data-o="metalik">🔩 Metalik Özellik</button>
+        <button data-o="elektroneg">⚡ Elektronegatiflik</button>
+        <button data-o="aktivite">🔥 Aktivite (Reaktiflik)</button>
+      </div>
+
+      <div id="trendIcerik"></div>
+    </div>
+
+    <div class="kart">
+      <h3>📊 2. Periyot Örnek Karşılaştırma (Li → Ne)</h3>
+      <p>2. periyottaki elementler soldan sağa: Lityum'dan Neon'a. Aşağıdaki tablo tüm eğilimleri bir arada gösterir:</p>
+      <table class="karsilastirma">
+        <tr><th>Element</th><th>Tür</th><th>Atom Boyutu</th><th>Metalik Özellik</th><th>Elektronegatiflik</th><th>Aktivite</th></tr>
+        <tr><td>Li (3)</td><td>Alkali metal</td><td>Büyük</td><td>Çok metalik</td><td>Düşük</td><td>Çok reaktif</td></tr>
+        <tr><td>Be (4)</td><td>Toprak alkali</td><td>Büyük</td><td>Metalik</td><td>Düşük</td><td>Reaktif</td></tr>
+        <tr><td>B (5)</td><td>Yarı metal</td><td>Orta</td><td>Yarı metalik</td><td>Orta</td><td>Az reaktif</td></tr>
+        <tr><td>C (6)</td><td>Ametal</td><td>Orta-küçük</td><td>Ametalik</td><td>Orta-yüksek</td><td>Az reaktif</td></tr>
+        <tr><td>N (7)</td><td>Ametal</td><td>Küçük</td><td>Ametalik</td><td>Yüksek</td><td>Az reaktif</td></tr>
+        <tr><td>O (8)</td><td>Ametal</td><td>Küçük</td><td>Ametalik</td><td>Çok yüksek</td><td>Reaktif (yanma)</td></tr>
+        <tr><td>F (9)</td><td>Halojen</td><td>En küçük</td><td>Ametalik</td><td>En yüksek</td><td>En reaktif ametal</td></tr>
+        <tr><td>Ne (10)</td><td>Soy gaz</td><td>Küçük</td><td>Ametalik</td><td>—</td><td>Hiç reaktif değil</td></tr>
+      </table>
+      <div class="hafiza">🧠 <b>Soldan sağa giderken:</b> Atom küçülür ↘, metalik azalır ↘, elektronegatiflik artar ↗, ametallik artar ↗</div>
+    </div>
+
+    <div class="kart">
+      <h3>📊 1. Grup Örnek Karşılaştırma (H → K)</h3>
+      <table class="karsilastirma">
+        <tr><th>Element</th><th>Periyot</th><th>Atom Boyutu</th><th>Metalik Özellik</th><th>Aktivite (suyla)</th></tr>
+        <tr><td>H (1)</td><td>1</td><td>En küçük</td><td>—</td><td>Az</td></tr>
+        <tr><td>Li (3)</td><td>2</td><td>Büyük</td><td>Çok metalik</td><td>Reaktif</td></tr>
+        <tr><td>Na (11)</td><td>3</td><td>Daha büyük</td><td>Çok metalik</td><td>Çok reaktif</td></tr>
+        <tr><td>K (19)</td><td>4</td><td>En büyük</td><td>En metalik</td><td>Patlayıcı tepkime!</td></tr>
+      </table>
+      <div class="hafiza">🧠 <b>Yukarıdan aşağı giderken (grupta):</b> Atom büyür ↗, metalik artar ↗, aktivite artar ↗ (alkali metallerde)</div>
+    </div>
+  </div>
+
+  <!-- BİLEŞİKLER -->
+  <div id="bilesikAlani" class="gizli">
+    <div class="kart">
+      <h3>🧪 Bileşik Nedir?</h3>
+      <p>İki veya daha fazla <b>farklı elementin</b> kimyasal bağlarla birleşmesiyle oluşan saf maddedir. Bileşiklerin formülü vardır; elementlerin sembolleriyle yazılır. Ortaokulda bilmen gereken temel bileşikler aşağıdadır.</p>
+      <div class="hafiza">🧠 <b>Bileşik = Bağlı birleşim!</b> Elementler karışmaz, kimyasal olarak birleşir ve yeni özellikler kazanır.</div>
+
+      <h3 style="color:#fcd34d;margin:16px 0 10px">📋 Temel Bileşikler — Formüller</h3>
+      <div class="bilesikGrid" id="bilesikGrid"></div>
+      <div class="bilesikDetay" id="bilesikDetay">Bir bileşiğe tıkla — detaylı açıklama görünecek.</div>
+
+      <h3 style="color:#fcd34d;margin:20px 0 10px">⚡ Metal + Ametal Bileşikleri (Temel)</h3>
+      <p>Metal ve ametal birleşince genellikle <b>iyonik bileşik</b> oluşur. Metal elektron verir (+), ametal elektron alır (-). İkisi birbirini çeker ve bağ kurar.</p>
+      <table class="karsilastirma">
+        <tr><th>Formül</th><th>Ad</th><th>Elementler</th><th>Basit Açıklama</th></tr>
+        <tr><td><b>NaCl</b></td><td>Sodyum klorür (Tuz)</td><td>Na (metal) + Cl (ametal)</td><td>Na elektron verir, Cl alır → tuz kristali</td></tr>
+        <tr><td><b>MgO</b></td><td>Magnezyum oksit</td><td>Mg (metal) + O (ametal)</td><td>Magnezya taşı, beyaz toz</td></tr>
+        <tr><td><b>CaCO₃</b></td><td>Kalsiyum karbonat</td><td>Ca + C + O</td><td>Mermer, tebeşir, kireçtaşı</td></tr>
+        <tr><td><b>Fe₂O₃</b></td><td>Demir oksit</td><td>Fe (metal) + O (ametal)</td><td>Pas — Mars'ın kırmızı rengi bundan!</td></tr>
+      </table>
+      <div class="hafiza">🧠 <b>"Metal verir, Ametal alır — ikisi tutuşur!"</b> &nbsp;|&nbsp; Na+Cl = Tuz masada!</div>
+
+      <h3 style="color:#fcd34d;margin:20px 0 10px">🌿 Ametal + Ametal Bileşikleri</h3>
+      <p>İki ametal birleşince genellikle <b>kovalent bileşik</b> oluşur (elektronları paylaşırlar).</p>
+      <table class="karsilastirma">
+        <tr><th>Formül</th><th>Ad</th><th>Elementler</th><th>Kullanım</th></tr>
+        <tr><td><b>H₂O</b></td><td>Su</td><td>2 H + 1 O</td><td>Hayat kaynağı</td></tr>
+        <tr><td><b>CO₂</b></td><td>Karbondioksit</td><td>1 C + 2 O</td><td>Nefes veririz, bitkiler kullanır</td></tr>
+        <tr><td><b>O₂</b></td><td>Oksijen</td><td>2 O</td><td>Nefes alırız, yanma</td></tr>
+        <tr><td><b>CH₄</b></td><td>Metan</td><td>1 C + 4 H</td><td>Doğal gaz, biyogaz</td></tr>
+      </table>
+
+      <h3 style="color:#fcd34d;margin:20px 0 10px">📝 Çalışılmış Örnekler</h3>
+      <div class="ornekKutu"><b>Örnek 1:</b> Su (H₂O) formülü ne anlatır?<br>→ 1 molekül su = <b>2 hidrojen</b> + <b>1 oksijen</b> atomu. Alt indis sayı atom sayısını gösterir.</div>
+      <div class="ornekKutu"><b>Örnek 2:</b> CO₂'de kaç oksijen var?<br>→ Alt indis <b>2</b> → 2 oksijen atomu. Karbon 1 tanedir (indis yazılmazsa 1 kabul edilir).</div>
+      <div class="ornekKutu"><b>Örnek 3:</b> NaCl nasıl oluşur?<br>→ Sodyum (Na, metal) 1 elektron verir → Na⁺ olur. Klor (Cl, ametal) 1 elektron alır → Cl⁻ olur. Zıt yüklü iyonlar birbirini çeker → tuz!</div>
+      <div class="ornekKutu"><b>Örnek 4:</b> CH₄ (metan) formülü?<br>→ 1 karbon + 4 hidrojen. Doğal gazın ana bileşeni. Yanıcıdır.</div>
+    </div>
+  </div>
+
+  <!-- KARIŞIM VS BİLEŞİK -->
+  <div id="karisimAlani" class="gizli">
+    <div class="kart">
+      <h3>🔀 Karışım mı, Bileşik mi?</h3>
+      <p>Ortaokulda en çok karıştırılan iki kavram! İkisi de birden fazla madde içerir ama <b>çok farklıdır</b>.</p>
+      <table class="karsilastirma">
+        <tr><th>Özellik</th><th>🧪 Bileşik</th><th>🔀 Karışım</th></tr>
+        <tr><td>Oluşumu</td><td>Kimyasal bağ ile birleşir</td><td>Fiziksel olarak bir arada (bağ yok)</td></tr>
+        <tr><td>Formül</td><td>Formülü vardır (H₂O, NaCl)</td><td>Formülü yoktur</td></tr>
+        <tr><td>Oran</td><td>Elementler <b>sabit oranda</b></td><td>Oran <b>değişebilir</b></td></tr>
+        <tr><td>Özellikler</td><td>Elementlerden farklı özellik</td><td>Bileşenlerin özellikleri korunur</td></tr>
+        <tr><td>Ayırma</td><td>Kimyasal yöntemle (zor)</td><td>Fiziksel yöntemle (kolay)</td></tr>
+        <tr><td>Örnek</td><td>Su, tuz, CO₂, O₂</td><td>Deniz suyu, hava, çay, salata</td></tr>
+      </table>
+      <div class="hafiza">🧠 <b>"Bileşik = Bağlı + Formüllü + Sabit oran"</b> &nbsp;|&nbsp; <b>"Karışım = Karışık + Formülsüz + Oran değişir"</b></div>
+
+      <h3 style="color:#fcd34d;margin:16px 0 10px">📋 Karşılaştırmalı Örnekler</h3>
+      <div class="ornekKutu"><b>Tuz (NaCl) = Bileşik</b> — Na ve Cl her zaman 1:1 oranında. Kimyasal bağ var. Tuzun tadı sodyum veya klordan farklıdır.</div>
+      <div class="ornekKutu"><b>Deniz suyu = Karışım</b> — Su + tuz + mineraller. Tuz oranı değişebilir. Buharlaştırma ile tuz ayrılabilir (fiziksel yöntem).</div>
+      <div class="ornekKutu"><b>Hava = Karışım</b> — %78 azot, %21 oksijen, %1 diğer. Oran neredeyse sabit ama kimyasal bağ yok — karışımdır!</div>
+      <div class="ornekKutu"><b>Su (H₂O) = Bileşik</b> — H ve O her zaman 2:1 oranında. Elektroliz ile ayrılabilir (kimyasal yöntem).</div>
+      <div class="ornekKutu"><b>Demir + toz = Karışım</b> — Mıknatısla demir ayrılır. Kimyasal bağ yok.</div>
+
+      <h3 style="color:#fcd34d;margin:16px 0 10px">🎯 Hızlı Test (Kendini Dene)</h3>
+      <ul style="margin-left:18px;line-height:1.8">
+        <li>Şekerli su → <b>Karışım</b> (şeker erir, oran değişir)</li>
+        <li>CO₂ → <b>Bileşik</b> (C ve O kimyasal bağ)</li>
+        <li>Toprak → <b>Karışım</b> (kum, kil, su, organik madde)</li>
+        <li>O₂ → <b>Bileşik</b> (2 oksijen atomu bağlı)</li>
+        <li>Salata → <b>Karışım</b> (sebzeler karışık, bağ yok)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- HAFIZA -->
+  <div id="hafizaAlani" class="hafizaKutu gizli">
+    <div class="kart"><h3>⚛️ Atom Boyutu Hafıza Tüyosu</h3>
+      <p>Periyotta soldan sağa atom <b>küçülür</b>, grupta yukarıdan aşağı <b>büyür</b>.</p>
+      <div class="hafiza">🧠 <b>"Sağa git = Sıkış (küçül)"</b> &nbsp;|&nbsp; <b>"Aşağı in = Ağır büyür"</b><br>
+      Neden? Sağa gidince proton artar → elektronları daha çekiyor → atom küçülür. Aşağı inince elektron kabuğu artar → atom büyür.</div></div>
+    <div class="kart"><h3>🔩 Metalik Özellik Hafıza Tüyosu</h3>
+      <p>Tablonun <b>sol alt</b> köşesi en metalik, <b>sağ üst</b> köşe en ametalik bölgedir.</p>
+      <div class="hafiza">🧠 <b>"Metal sol altta oturur, Ametal sağ üstte uçar"</b><br>
+      Cs (Sezyum) en metalik | F (Flor) en ametalik elementlerdendir.</div></div>
+    <div class="kart"><h3>💧 H₂O — Su</h3><p>2 Hidrojen + 1 Oksijen</p>
+      <div class="hafiza">🧠 <b>"2 H, 1 O — suyu iç, sağlıklı ol!"</b></div></div>
+    <div class="kart"><h3>🫁 O₂ ve 🌿 CO₂</h3>
+      <p>O₂ = nefes alırız | CO₂ = nefes veririz, bitkiler fotosentezde kullanır</p>
+      <div class="hafiza">🧠 <b>O iki = nefes al</b> &nbsp;|&nbsp; <b>C-O-O = bitki sever</b></div></div>
+    <div class="kart"><h3>🧂 NaCl — Tuz</h3>
+      <div class="hafiza">🧠 Na + Cl = Tuz masada!</div></div>
+    <div class="kart"><h3>🏷️ Element Türleri</h3>
+      <p>Alkali = Ateşli (çok reaktif) | Halojen = 17. grup | Soy gaz = Sessiz (tepkime yok)</p>
+      <div class="hafiza">🧠 Periyodik tabloda <b>metaller sol tarafta</b>, <b>ametaller sağ tarafta</b>, <b>yarı metaller ortada</b> (Basamak gibi — B, Si, Ge, As)</div></div>
+    <div class="kart"><h3>🔥 CH₄ — Metan (Doğal Gaz)</h3>
+      <p>1 Karbon + 4 Hidrojen. Mutfak tüpü, biyogaz.</p>
+      <div class="hafiza">🧠 <b>"C-4H = C'de 4 Hidrojen!"</b> — CH₄ = 1C + 4H</div></div>
+    <div class="kart"><h3>⚡ Metal-Ametal Kuralı</h3>
+      <div class="hafiza">🧠 <b>"Metal verir elektron, Ametal alır — tuz olur!"</b> NaCl, MgO, CaCO₃</div></div>
+    <div class="kart"><h3>🔀 Karışım vs Bileşik</h3>
+      <div class="hafiza">🧠 <b>"Bileşik = Bağlı + Formül"</b> &nbsp;|&nbsp; <b>"Karışım = Karışık + Ayırılabilir"</b></div></div>
+    <div class="kart"><h3>📐 Formül Okuma</h3>
+      <div class="hafiza">🧠 Alt indis = atom sayısı! H₂O → 2H, 1O | CO₂ → 1C, 2O | Alt indis yoksa = 1</div></div>
+    <div class="kart"><h3>🧪 Periyodik Tablo Sınav Tüyoları</h3>
+      <div class="hafiza">🧠 <b>Grup = dikey (↕)</b>, <b>Periyot = yatay (↔)</b> | <b>Atom no = proton</b> | <b>Sol = metal, Sağ = ametal</b></div></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizAlani" class="gizli"></div>
+
+<script>
+const E=[
+  [1,"H","Hidrojen",1.0,1,1,"ametal","Suyun yapısında (H₂O). Evrenin en bol elementi.","Evrende %75 hidrojen. Renksiz gaz. En hafif element.","H = Hafif! Evrenin %75'i H.","H₂O, CH₄","Renksiz, kokusuz gaz. Yanıcı.","Evrenin %75'i hidrojen. Güneş'in yakıtı.","H₂O'da 2 tane bulunur."],
+  [2,"He","Helyum",4.0,18,1,"soygaz","Balonları doldurur, tepkimeye girmez.","Soy gaz, hiç tepkime vermez. En hafif soy gaz.","He = Helyum balonu uçar!","—","Renksiz, kokusuz.","Balonlarda kullanılır. Ses hızı yüksek ortamda konuşmayı değiştirir.","Soy gaz — son kabuğu dolu."],
+  [3,"Li","Lityum",6.9,1,2,"alkali","Pillerde kullanılır.","1. grup, suyla şiddetli tepkime. En hafif metal.","Li = Lityum pillerde!","—","Gümüş beyazı, yumuşak metal.","Cep telefonu pillerinde. Su üzerinde yüzer!","1 elektron verir → Li⁺"],
+  [4,"Be","Berilyum",9.0,2,2,"toprak","Hafif alaşımlarda.","2. grup metal. Sert ve hafif.","Be = Berilyum güçlü!","—","Gri metal.","X-ray cihazlarında pencere.","2 elektron verir."],
+  [5,"B","Bor",10.8,13,2,"yari","Cam ve deterjanda. Türkiye'de bol!","Yarı metal. Sert, kırılgan.","B = Bor camda!","—","Siyah-kahverengi katı.","Türkiye dünya bor rezervlerinin büyük kısmına sahip!","Yarı metal basamakta."],
+  [6,"C","Karbon",12.0,14,2,"ametal","Canlıların temeli, elmas ve kömür.","4 bağ yapar. Elmas en sert, grafit yumuşak.","C = Canlıların temeli!","CO₂, CH₄","Siyah (grafit) veya renksiz (elmas).","Yaşamın temeli. Kömür, elmas, grafit hepsi karbon!","CO₂ ve CH₄'ta bulunur."],
+  [7,"N","Azot",14.0,15,2,"ametal","Havanın %78'i, gübrede.","Renksiz gaz. Triple bağ yapar.","N = Nefeste %78 azot!","—","Renksiz, kokusuz gaz.","Havanın %78'i azot. Bitkiler için gübre.","3. periyot ametali."],
+  [8,"O","Oksijen",16.0,16,2,"ametal","Nefes ve yanma için gerekli.","Havanın %21'i. En bol element (yeryüzü).","O = Oksijen olmadan nefes yok!","H₂O, CO₂, O₂","Renksiz gaz.","Nefes alırız. Yanma için şart. Su = H₂O.","H₂O'da 1, O₂'de 2 tane."],
+  [9,"F","Flor",19.0,17,2,"halojen","Diş macununda.","En reaktif halojen. En yüksek elektronegatiflik.","F = Flor dişlere!","—","Sarı-yeşil gaz.","Diş macunu, su arıtma. En hırçın ametal!","1 elektron alır → F⁻"],
+  [10,"Ne","Neon",20.2,18,2,"soygaz","Renkli tabelalar.","Tepkime vermez.","Ne = Neon parlar!","—","Renksiz soy gaz.","Neon tabelalar, lazer.","8 elektron — kararlı."],
+  [11,"Na","Sodyum",23.0,1,3,"alkali","Tuz (NaCl) yapısında.","Suyla patlar gibi tepkime. Yumuşak metal.","Na = NaCl tuz!","NaCl","Gümüş beyazı, yumuşak.","Sofra tuzu = NaCl. Suyla şiddetli tepkime!","NaCl'de bulunur. 1 elektron verir."],
+  [12,"Mg","Magnezyum",24.3,2,3,"toprak","Kemikler, parlak yanar.","Yeşil yapraklarda klorofil merkezi.","Mg = Magnezyum yeşilde!","MgO","Gümüş beyazı metal.","Klorofil (yeşil renk). Parlak beyaz alevle yanar.","2 elektron verir."],
+  [13,"Al","Alüminyum",27.0,13,3,"metal","Folyo, uçak, kutu.","Hafif, paslanmaz. En bol metal.","Al = Alüminyum folyo!","—","Gümüş renkli, hafif.","Folyo, uçak gövdesi, kutu. Geri dönüştürülebilir.","3 elektron verir."],
+  [14,"Si","Silisyum",28.1,14,3,"yari","Bilgisayar çipi, kum.","Yarı iletken. Kum = SiO₂.","Si = Silisyon çip!","—","Koyu gri katı.","Bilgisayar çipleri, cam (kum).","Yarı metal basamakta."],
+  [15,"P","Fosfor",31.0,15,3,"ametal","Kibrit, gübre.","Karanlıkta parlayabilir (beyaz fosfor).","P = Fosfor kibrit!","—","Beyaz, kırmızı veya siyah form.","Kibrit, gübre, DNA yapısında.","DNA ve ATP'de bulunur."],
+  [16,"S","Kükürt",32.1,16,3,"ametal","Gübre, barut.","Sarı katı.","S = Sarı kükürt!","—","Sarı toz/katı.","Volkanlarda, gübrede. Kükürt dioksit kokusu.","Proteinlerde bulunur."],
+  [17,"Cl","Klor",35.5,17,3,"halojen","Havuz temizliği, tuz.","Sarı-yeşil gaz. NaCl'de bulunur.","Cl = Clor havuzda!","NaCl","Sarı-yeşil gaz.","Havuz dezenfektanı. Tuz = NaCl.","NaCl'de bulunur. 1 elektron alır."],
+  [18,"Ar","Argon",39.9,18,3,"soygaz","Ampul içi.","Tepkime vermez.","Ar = Argon ampulde!","—","Renksiz soy gaz.","Ampullerde, kaynak işlerinde.","3. periyot soy gazı."],
+  [19,"K","Potasyum",39.1,1,4,"alkali","Muz, kaslar için.","Suyla patlayıcı tepkime!","K = Potasyum kaslarda!","—","Yumuşak, gümüş beyazı.","Muz, patates, kas kasılması. Na'dan daha reaktif!","1 elektron verir."],
+  [20,"Ca","Kalsiyum",40.1,2,4,"toprak","Kemik, diş, süt.","Kemiklerin %99'u.","Ca = Ca kemik!","CaCO₃","Gümüş beyazı metal.","Kemik, diş, süt, peynir. CaCO₃ = mermer.","2 elektron verir."],
+  [21,"Sc","Skandiyum",45.0,3,4,"gecis","Spor ekipmanı.","Geçiş metali.","Sc = Skandiyum spor!","—","Gümüş metal.","Alaşımlarda, bisiklet çerçevesi.","Geçiş metali."],
+  [22,"Ti","Titanyum",47.9,4,4,"gecis","Uçak, protez.","Çok dayanıklı.","Ti = Titan güçlü!","—","Gümüş-gri metal.","Uçak parçaları, protez, gözlük çerçevesi.","Geçiş metali."],
+  [23,"V","Vanadyum",50.9,5,4,"gecis","Çeliği güçlendirir.","Geçiş metali.","V = Very strong!","—","Gümüş-gri metal.","Çelik alaşımlarında sertlik artırır.","Geçiş metali."],
+  [24,"Cr","Krom",52.0,6,4,"gecis","Parlak kaplama.","Parlak metal.","Cr = Chrome parlak!","—","Parlak gümüş metal.","Otomobil jant kaplaması, paslanmaz çelik.","Geçiş metali."],
+  [25,"Mn","Manganez",54.9,7,4,"gecis","Çelik üretimi.","Geçiş metali.","Mn = Metal güçlendirici!","—","Gri-beyaz metal.","Çelik sertleştirme.","Geçiş metali."],
+  [26,"Fe","Demir",55.8,8,4,"gecis","Çelik, kan.","Mıknatısa yapışır.","Fe = Fe demir!","Fe₂O₃ (pas)","Gümüş-gri metal.","Kan (hemoglobin), çelik, mıknatıs. Pas = Fe₂O₃.","Fe₂O₃ = Mars'ın kırmızısı!"],
+  [27,"Co","Kobalt",58.9,9,4,"gecis","Mavi boya, pil.","Geçiş metali.","Co = Cobalt mavi!","—","Gri metal.","Mavi cam boyası, lityum piller.","Geçiş metali."],
+  [28,"Ni","Nikel",58.7,10,4,"gecis","Madeni para.","Gümüş beyazı.","Ni = Nikel parada!","—","Gümüş beyazı metal.","Madeni para, paslanmaz çelik.","Geçiş metali."],
+  [29,"Cu","Bakır",63.5,11,4,"gecis","Elektrik teli.","Kırmızımsı, iletken.","Cu = Copper kablo!","—","Kırmızımsı metal.","Elektrik kabloları, su boruları.","Geçiş metali."],
+  [30,"Zn","Çinko",65.4,12,4,"gecis","Paslanmaz kaplama.","Demiri korur.","Zn = Zinc koruyucu!","—","Gri-beyaz metal.","Galvaniz kaplama (demiri paslanmadan korur).","Geçiş metali."],
+  [31,"Ga","Galyum",69.7,13,4,"metal","LED, elde erir.","Nadir metal.","Ga = Galyum elde erir!","—","Gümüş metal.","El sıcaklığında erir! LED'lerde.","Metal."],
+  [32,"Ge","Germanyum",72.6,14,4,"yari","Yarı iletken.","Elektronikte.","Ge = Germanium!","—","Gri yarı metal.","Transistör, fiber optik.","Yarı metal."],
+  [33,"As","Arsenik",74.9,15,4,"yari","Zehirli yarı metal.","Dikkatli kullanılır.","As = Asla dokunma!","—","Gri yarı metal.","Eski ilaçlarda, zehirli!","Yarı metal."],
+  [34,"Se","Selenyum",79.0,16,4,"ametal","Cilt için az miktarda.","Gerekli element.","Se = Sağlıklı cilt!","—","Kırmızımsı katı.","Antioksidan, güneş koruyucu.","Ametal."],
+  [35,"Br","Brom",79.9,17,4,"halojen","Kırmızı-kahve sıvı.","Oda sıcaklığında sıvı ametal.","Br = Brom kahverengi!","—","Kırmızı-kahve sıvı.","Tek sıvı halojen! Fotoğraf filminde.","Halojen."],
+  [36,"Kr","Kripton",83.8,18,4,"soygaz","Özel ampuller.","Soy gaz.","Kr = Krypton ampul!","—","Renksiz gaz.","Flaş lambaları, lazer.","Soy gaz."]
+];
+const turAd={ametal:"Ametal",alkali:"Alkali metal",toprak:"Toprak alkali metal",gecis:"Geçiş metali",metal:"Metal",yari:"Yarı metal",halojen:"Halojen",soygaz:"Soy gaz"};
+
+const trendler={
+  atom:{
+    baslik:"⚛️ Atom Boyutu (Atom Çapı)",
+    aciklama:"Atom boyutu, atomun yarıçapıdır — çekirdekten en dış elektron kabuğuna olan mesafe.",
+    periyotYon:"azalt", periyotMetin:"↘ AZALIR",
+    periyotNeden:"Soldan sağa proton sayısı artar. Protonlar (+) elektronları (-) daha güçlü çeker → atom küçülür.",
+    grupYon:"artir", grupMetin:"↗ ARTAR",
+    grupNeden:"Aşağı inince yeni elektron kabukları eklenir → atom büyür.",
+    ornek:"2. periyot: Li (büyük) → F (küçük) &nbsp;|&nbsp; 1. grup: Li < Na < K",
+    hafiza:"🧠 <b>\"Sağa git = Sıkış (küçül)\"</b> &nbsp;|&nbsp; <b>\"Aşağı in = Ağır büyür\"</b>",
+    gridClass:["buyuk","buyuk","orta","orta","kucuk","kucuk","kucuk"]
+  },
+  metalik:{
+    baslik:"🔩 Metalik Özellik",
+    aciklama:"Elementin metal gibi davranma eğilimi: elektrik/ısı iletkenliği, parlaklık, şekil verilebilirlik.",
+    periyotYon:"azalt", periyotMetin:"↘ AZALIR",
+    periyotNeden:"Solda metaller, sağda ametaller. Sağa gidince ametal karakter artar.",
+    grupYon:"artir", grupMetin:"↗ ARTAR",
+    grupNeden:"Aşağı inince dış elektronlar kolay kopar → daha metalik davranır.",
+    ornek:"En metalik: Cs (sol alt) | En ametalik: F, Ne (sağ üst)",
+    hafiza:"🧠 <b>\"Metal sol altta oturur, Ametal sağ üstte uçar\"</b>",
+    gridClass:["metalik-y","metalik-y","metalik-o","metalik-d","ametalik-h","ametalik-h","ametalik-h"]
+  },
+  elektroneg:{
+    baslik:"⚡ Elektronegatiflik",
+    aciklama:"Atomun bağ yaptığı elektronları kendine çekme gücü. Yüksek = elektronları güçlü çeker.",
+    periyotYon:"artir", periyotMetin:"↗ ARTAR",
+    periyotNeden:"Sağa gidince proton artar, atom küçülür → çekirdek elektronları daha güçlü tutar.",
+    grupYon:"azalt", grupMetin:"↘ AZALIR",
+    grupNeden:"Aşağı inince atom büyür → çekirdeğin dış elektronlara etkisi zayıflar.",
+    ornek:"En yüksek: F (Flor) | En düşük: Cs, Fr (sol alt)",
+    hafiza:"🧠 <b>\"Flor en hırçın — elektronu en çok o ister!\"</b>",
+    gridClass:["metalik-d","metalik-d","orta","orta","metalik-o","metalik-y","buyuk"]
+  },
+  aktivite:{
+    baslik:"🔥 Aktivite (Reaktiflik)",
+    aciklama:"Elementin diğer maddelerle ne kadar kolay tepkimeye girdiği.",
+    periyotYon:"azalt", periyotMetin:"↘ AZALIR (genel)",
+    periyotNeden:"Soldaki metaller çok reaktif, sağdaki soy gazlar hiç tepkime vermez.",
+    grupYon:"karma", grupMetin:"↗ Alkali'de ARTAR / ↘ Halojen'de AZALIR",
+    grupNeden:"Alkali: Li < Na < K (aşağı in = daha patlayıcı). Halojen: F > Cl > Br (yukarı = daha hırçın).",
+    ornek:"K + su → patlayıcı! | F en reaktif ametal | He, Ne, Ar tepkime vermez",
+    hafiza:"🧠 <b>Alkali: Aşağı in = Patlayıcı</b> &nbsp;|&nbsp; <b>Halojen: F en hırçın</b>",
+    gridClass:["buyuk","buyuk","orta","orta","kucuk","kucuk","kucuk"]
+  }
+};
+
+function trendGoster(key){
+  const t=trendler[key];
+  const labels=["Li","Be","B","C","N","O","F"];
+  let gridHtml='<div class="mini-tablo"><div class="bas">2. Periyot →</div>';
+  t.gridClass.forEach((cls,i)=>{gridHtml+=`<div class="hucre ${cls}">${labels[i]}</div>`;});
+  gridHtml+='</div>';
+  const pCls=t.periyotYon==="artir"?"artir":"azalt";
+  const gCls=t.grupYon==="artir"?"artir":t.grupYon==="azalt"?"azalt":"artir";
+
+  document.getElementById("trendIcerik").innerHTML=`
+    <h4 style="color:#fcd34d;font-size:18px;margin-bottom:10px">${t.baslik}</h4>
+    <p>${t.aciklama}</p>
+    ${gridHtml}
+    <div class="trend-grid">
+      <div class="trend-kart">
+        <h4>↔ Periyotta (soldan sağa)</h4>
+        <div class="ok-yon"><span class="ok ${pCls}">${t.periyotMetin}</span></div>
+        <p style="font-size:13px;color:#cbd5e1">${t.periyotNeden}</p>
+      </div>
+      <div class="trend-kart">
+        <h4>↕ Grupta (yukarıdan aşağı)</h4>
+        <div class="ok-yon"><span class="ok ${gCls}">${t.grupMetin}</span></div>
+        <p style="font-size:13px;color:#cbd5e1">${t.grupNeden}</p>
+      </div>
+    </div>
+    <div class="trend-aciklama"><b>📝 Örnek:</b> ${t.ornek}</div>
+    <div class="hafiza">${t.hafiza}</div>`;
+}
+
+// tablo çiz
+const tablo=document.getElementById("tablo");
+let aktifFiltre="hepsi",aramaMetni="";
+function kartlariCiz(){
+  tablo.innerHTML="";
+  E.forEach(e=>{
+    const [no,sm,ad,kutle,grup,periyot,tur,kullanim,basitBilgi,hafizaTuyo]=e;
+    const d=document.createElement("div");
+    d.className="el "+tur;
+    d.style.gridColumn=grup;d.style.gridRow=periyot;
+    d.innerHTML=`<span class="no">${no}</span><span class="sm">${sm}</span><span class="ad">${ad}</span>`;
+    if(aktifFiltre!=="hepsi"&&tur!==aktifFiltre)d.classList.add("sonuk");
+    if(aramaMetni&&!ad.toLowerCase().includes(aramaMetni)&&sm.toLowerCase()!==aramaMetni&&(""+no)!==aramaMetni)d.classList.add("sonuk");
+    d.onclick=()=>{
+      const [no,sm,ad,kutle,grup,periyot,tur,kullanim,basitBilgi,hafizaTuyo,bilesikler,fiziksel,ilginc,not]=e;
+      const bilesikSatir = bilesikler && bilesikler!=="—" ? `<div class="satir">🧪 <b>Önemli bileşikler:</b> ${bilesikler}</div>` : "";
+      document.getElementById("panel").innerHTML=`
+        <h2>${sm} — ${ad} ⚛️</h2>
+        <div class="satir">🔢 <b>Atom numarası:</b> ${no} (proton sayısı — elementi tanımlar)</div>
+        <div class="satir">⚖️ <b>Atom kütlesi:</b> ${kutle} u (yaklaşık)</div>
+        <div class="satir">📊 <b>Grup:</b> ${grup}. grup (sütun) &nbsp;•&nbsp; <b>Periyot:</b> ${periyot}. periyot (satır)</div>
+        <div class="satir">🏷️ <b>Türü:</b> ${turAd[tur]}</div>
+        <div class="detaySatir">📖 <b>Genel bilgi:</b> ${basitBilgi}</div>
+        <div class="detaySatir">🔬 <b>Fiziksel özellik:</b> ${fiziksel}</div>
+        <div class="satir">💡 <b>Kullanım alanı:</b> ${kullanim}</div>
+        ${bilesikSatir}
+        <div class="detaySatir">💡 <b>İlginç bilgi:</b> ${ilginc}</div>
+        <div class="detaySatir">📝 <b>Not:</b> ${not}</div>
+        <div class="hafiza">🧠 ${hafizaTuyo}</div>`;
+    };
+    tablo.appendChild(d);
+  });
+}
+document.getElementById("ara").oninput=e=>{aramaMetni=e.target.value.trim().toLowerCase();kartlariCiz();};
+document.querySelectorAll("#lejant button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#lejant button").forEach(x=>x.classList.remove("aktif"));
+  b.classList.add("aktif");aktifFiltre=b.dataset.t;kartlariCiz();
+});
+
+// sekmeler
+const tumAlanlar=["tabloAlani","ozellikAlani","bilesikAlani","karisimAlani","hafizaAlani","quizAlani"];
+function sekme(id,btnId){
+  tumAlanlar.forEach(x=>document.getElementById(x).classList.add("gizli"));
+  document.getElementById(id).classList.remove("gizli");
+  document.querySelectorAll(".sekme button").forEach(b=>b.classList.remove("aktif"));
+  if(btnId) document.getElementById(btnId).classList.add("aktif");
+}
+document.getElementById("sekTablo").onclick=()=>{sekme("tabloAlani","sekTablo");};
+document.getElementById("sekOzellik").onclick=()=>{sekme("ozellikAlani","sekOzellik");trendGoster("atom");};
+document.getElementById("sekBilesik").onclick=()=>sekme("bilesikAlani","sekBilesik");
+document.getElementById("sekKarisim").onclick=()=>sekme("karisimAlani","sekKarisim");
+document.getElementById("sekHafiza").onclick=()=>sekme("hafizaAlani","sekHafiza");
+document.getElementById("sekQuiz").onclick=()=>{sekme("quizAlani","sekQuiz");qi=0;qskor=0;quizGoster();};
+
+// bileşikler
+const bilesikler=[
+  {formul:"H₂O",ad:"Su",detay:"2 Hidrojen + 1 Oksijen. Yaşamın kaynağı. Buz 0°C'de, buhar 100°C'de.",ht:"2 H, 1 O — suyu iç!"},
+  {formul:"CO₂",ad:"Karbondioksit",detay:"1 Karbon + 2 Oksijen. Nefes veririz. Bitkiler fotosentezde kullanır. Sera gazı.",ht:"C-O-O = bitki sever!"},
+  {formul:"NaCl",ad:"Sodyum klorür (Tuz)",detay:"1 Sodyum (metal) + 1 Klor (ametal). İyonik bileşik. Sofra tuzu.",ht:"Na + Cl = Tuz masada!"},
+  {formul:"O₂",ad:"Oksijen",detay:"2 Oksijen atomu. Nefes alırız. Yanma için gerekli. Havanın %21'i.",ht:"O iki = nefes al!"},
+  {formul:"CH₄",ad:"Metan",detay:"1 Karbon + 4 Hidrogen. Doğal gaz. Yanıcı. Biyogazın bileşeni.",ht:"C-4H = 1C + 4H!"}
+];
+const bg=document.getElementById("bilesikGrid"),bd=document.getElementById("bilesikDetay");
+bilesikler.forEach(b=>{
+  const d=document.createElement("div");d.className="bilesikKart";
+  d.innerHTML=`<div class="formul">${b.formul}</div><div class="ad2">${b.ad}</div>`;
+  d.onclick=()=>{bd.classList.add("goster");bd.innerHTML=`<b>${b.formul} — ${b.ad}</b><p style="margin-top:8px">${b.detay}</p><div class="hafiza">🧠 ${b.ht}</div>`;};
+  bg.appendChild(d);
+});
+
+// quiz
+const sorular=[
+  {s:"Periyodik tabloda yatay sıralara ne denir?",c:["Grup","Periyot","Atom","Element"],d:1,ac:"Yatay satırlar periyottur. Dikey sütunlar gruptur.",ht:"P = Paralel yol (yatay)!"},
+  {s:"Atom numarası neyi gösterir?",c:["Elektron sayısı","Proton sayısı","Nötron sayısı","Kütle"],d:1,ac:"Atom numarası = proton sayısı. Elementi tanımlar.",ht:"Atom no = Proton!"},
+  {s:"Su formülü hangisidir?",c:["CO₂","H₂O","NaCl","O₂"],d:1,ac:"Su = H₂O = 2 hidrojen + 1 oksijen.",ht:"2 H, 1 O!"},
+  {s:"Periyotta soldan sağa atom boyutu nasıl değişir?",c:["Artar","Azalır","Değişmez","Önce artar sonra azalır"],d:1,ac:"Soldan sağa proton artar, elektronlar daha çekilir → atom küçülür.",ht:"Sağa git = Sıkış!"},
+  {s:"1. gruptaki elementlere ne denir?",c:["Halojen","Alkali metal","Soy gaz","Yarı metal"],d:1,ac:"1. grup = Alkali metaller (Li, Na, K). Çok reaktif.",ht:"Alkali = Ateşli!"},
+  {s:"NaCl hangi tür bileşiktir?",c:["Karışım","Metal-ametal (iyonik)","Saf element","Emülsiyon"],d:1,ac:"Na (metal) + Cl (ametal) = iyonik bileşik = tuz.",ht:"Na + Cl = Tuz!"},
+  {s:"En yüksek elektronegatifliğe sahip element?",c:["Hidrojen","Flor","Demir","Helyum"],d:1,ac:"Flor (F) en yüksek elektronegatifliğe sahiptir.",ht:"Flor en hırçın!"},
+  {s:"Soy gazlar neden tepkime vermez?",c:["Çok ağır","Elektron kabuğu dolu","Metal değil","Çok sıcak"],d:1,ac:"Soy gazların son elektron kabuğu doludur — kararlı.",ht:"Soy gaz = Sessiz!"},
+  {s:"CO₂ formülünde kaç oksijen atomu vardır?",c:["1","2","3","4"],d:1,ac:"CO₂ = 1 karbon + 2 oksijen. Alt indis 2.",ht:"C-O-O = 2 oksijen!"},
+  {s:"Metaller periyodik tablonun hangi tarafında?",c:["Sağ","Sol","Orta","Alt"],d:1,ac:"Metaller sol tarafta, ametaller sağ tarafta.",ht:"Metal sol altta oturur!"},
+  {s:"Deniz suyu bileşik midir?",c:["Evet","Hayır, karışımdır","Saf elementtir","Soy gazdır"],d:1,ac:"Deniz suyu = su + tuz + mineraller. Karışımdır, formülü yok.",ht:"Karışım = formülsüz!"},
+  {s:"CH₄ formülü ne anlatır?",c:["1C + 2H","1C + 4H","2C + 4H","1C + 1H"],d:1,ac:"CH₄ = 1 karbon + 4 hidrojen = metan.",ht:"C-4H!"},
+  {s:"17. gruptaki elementlere ne denir?",c:["Alkali","Halojen","Soy gaz","Geçiş metal"],d:1,ac:"17. grup = Halojenler (F, Cl, Br, I).",ht:"Halojen = 17. grup!"},
+  {s:"Grupta yukarıdan aşağı atom boyutu?",c:["Azalır","Artar","Değişmez","Sabit kalır"],d:1,ac:"Aşağı inince yeni elektron kabukları eklenir → atom büyür.",ht:"Aşağı in = Ağır büyür!"},
+  {s:"O₂ ne için kullanılır?",c:["Fotosentez","Nefes alma ve yanma","Tuz yapımı","Cam üretimi"],d:1,ac:"O₂ = oksijen gazı. Nefes alırız, yanma için gerekli.",ht:"O iki = nefes al!"}
+];
+let qi=0,qskor=0;
+function quizGoster(){
+  const qa=document.getElementById("quizAlani");
+  if(qi>=sorular.length){quizBitir();return;}
+  const q=sorular[qi];
+  qa.innerHTML=`<div class="quizKart"><div class="ust"><span>Soru ${qi+1}/${sorular.length}</span><span>⭐ ${qskor}</span></div>
+    <div class="soru">${q.s}</div><div class="secenekler">${q.c.map((c,i)=>`<button data-i="${i}">${c}</button>`).join("")}</div>
+    <div class="quizAciklama" id="qAc"></div></div>`;
+  qa.querySelectorAll(".secenekler button").forEach(b=>b.addEventListener("click",()=>quizCevap(+b.dataset.i,q)));
+}
+function quizCevap(s,q){
+  const qa=document.getElementById("quizAlani");
+  const b=qa.querySelectorAll(".secenekler button");b.forEach(x=>x.disabled=true);
+  const acEl=document.getElementById("qAc");
+  if(s===q.d){qskor+=10;b[s].classList.add("dogru");}else{b[s].classList.add("yanlis");b[q.d].classList.add("dogru");}
+  acEl.innerHTML=`<b>📖 Açıklama:</b> ${q.ac}<div class="hafiza" style="margin-top:8px">🧠 ${q.ht}</div>`;
+  acEl.classList.add("goster");
+  setTimeout(()=>{qi++;quizGoster();},2400);
+}
+function quizBitir(){
+  const qa=document.getElementById("quizAlani"),tam=sorular.length*10,oran=Math.round(qskor/tam*100);
+  qa.innerHTML=`<div class="quizKart"><div class="bitis"><h2>Quiz Bitti! 🎉</h2><div class="skor">${qskor}/${tam}</div>
+    <p style="margin:10px 0">${oran>=80?"Harikasın! 🏆":oran>=50?"İyi iş! 👏":"Periyodik tabloyu tekrar et 📚"}</p>
+    <div class="hafiza" style="text-align:left">🧠 Grup-periyot, bileşik formülleri ve karışım-bileşik farkını tekrar et!</div>
+    <button class="quizBtn" id="quizTekrar">🔄 Tekrar Oyna</button></div></div>`;
+  document.getElementById("quizTekrar").onclick=()=>{qi=0;qskor=0;quizGoster();};
+}
+
+document.querySelectorAll(".secim-trend button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".secim-trend button").forEach(x=>x.classList.remove("aktif"));
+  b.classList.add("aktif");trendGoster(b.dataset.o);
+});
+
+kartlariCiz();
+</script>
+</body>
+</html>
